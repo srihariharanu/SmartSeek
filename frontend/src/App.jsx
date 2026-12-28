@@ -46,6 +46,13 @@ export default function App() {
     setCurrentTime(event.start);
   };
 
+  const handleUpdateCase = (patch) => {
+    setActiveCase((prev) => ({
+      ...prev,
+      ...patch,
+    }));
+  };
+
   const handleUploadFile = (file) => {
     if (uploadedVideoUrl) URL.revokeObjectURL(uploadedVideoUrl);
     const url = URL.createObjectURL(file);
@@ -79,6 +86,7 @@ export default function App() {
           activeCase={activeCase}
           selectedEvent={selectedEvent}
           onSelectEvent={handleSelectEvent}
+          onUpdateCase={handleUpdateCase}
           currentTime={currentTime}
           setCurrentTime={setCurrentTime}
           onUploadFile={handleUploadFile}
