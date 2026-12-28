@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { MotionConfig, motion } from 'framer-motion';
 import {
   Bookmark,
   Grid,
@@ -11,16 +12,17 @@ import {
   Terminal,
   ChevronsUpDown,
 } from 'lucide-react';
-import LandingView from './LandingView.jsx';
-import InvestigationConsole from './InvestigationConsole.jsx';
-import CaseStudiesGallery from './CaseStudiesGallery.jsx';
-import ExportModal from './ExportModal.jsx';
-import { CASE_STUDIES } from '../data/cases.js';
+import LandingView from './components/LandingView.jsx';
+import InvestigationConsole from './components/InvestigationConsole.jsx';
+import CaseStudiesGallery from './components/CaseStudiesGallery.jsx';
+import ExportModal from './components/ExportModal.jsx';
+import { CASE_STUDIES } from './data/cases.js';
 import {
   USE_MOCK,
   streamDemoInvestigation,
   streamInvestigation,
-} from '../api/investigate.js';
+} from './api/investigate.js';
+import { ELASTIC_SPRING, SQUISH_BUTTON } from './utils/motion.js';
 
 const PINNED_STORAGE_KEY = 'smartseek_pinned_event_ids_v1';
 
@@ -197,6 +199,7 @@ export default function App() {
       : activeCase.shortName || activeCase.title;
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="min-h-screen flex bg-background text-on-surface">
       {/* Collapsible Left Sidebar (240px) */}
       {sidebarOpen && (
@@ -323,14 +326,15 @@ export default function App() {
               </span>
             </div>
 
-            <button
+            <motion.button
+              {...SQUISH_BUTTON}
               type="button"
               onClick={() => runStreamWithCallbacks(true)}
               className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface hover:bg-surface-container transition-colors"
             >
               <Play className="w-3.5 h-3.5" />
               <span className="font-body text-label-lg">Load Demo</span>
-            </button>
+            </motion.button>
           </div>
         </aside>
       )}
@@ -384,12 +388,13 @@ export default function App() {
                 Cmd+K
               </kbd>
             </div>
-            <button
+            <motion.button
+              {...SQUISH_BUTTON}
               type="submit"
               className="px-3.5 py-1.5 rounded bg-primary text-on-primary hover:bg-primary-container font-body text-label-lg transition-colors shrink-0"
             >
               {isStreaming ? 'Scanning…' : 'Run Investigation'}
-            </button>
+            </motion.button>
           </form>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -400,14 +405,15 @@ export default function App() {
               </span>
             </span>
 
-            <button
+            <motion.button
+              {...SQUISH_BUTTON}
               type="button"
               onClick={() => setExportOpen(true)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-surface border border-outline-variant text-on-surface hover:bg-surface-container font-body text-label-lg transition-colors"
             >
               <Share className="w-3.5 h-3.5" />
               <span className="hidden md:inline">Export Report</span>
-            </button>
+            </motion.button>
 
             {route === 'console' && (
               <div
@@ -424,13 +430,20 @@ export default function App() {
                     key={m.id}
                     type="button"
                     onClick={() => setViewMode(m.id)}
-                    className={`px-2 py-1 rounded-sm text-label-sm font-body transition-colors ${
+                    className={`relative px-2.5 py-1 rounded-sm text-label-sm font-body transition-colors ${
                       viewMode === m.id
-                        ? 'bg-surface text-on-surface shadow-sm'
+                        ? 'text-on-surface'
                         : 'text-on-surface-variant hover:text-on-surface'
                     }`}
                   >
-                    {m.label}
+                    {viewMode === m.id && (
+                      <motion.span
+                        layoutId="console-view-switcher"
+                        transition={ELASTIC_SPRING}
+                        className="absolute inset-0 rounded-sm bg-surface shadow-sm"
+                      />
+                    )}
+                    <span className="relative z-10">{m.label}</span>
                   </button>
                 ))}
               </div>
@@ -487,5 +500,6 @@ export default function App() {
         pinnedEvents={pinnedEvents}
       />
     </div>
+    </MotionConfig>
   );
 }

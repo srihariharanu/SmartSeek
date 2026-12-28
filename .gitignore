@@ -33,3 +33,9 @@ Thumbs.db
 *.log
 smartseek/backend/stream_log.jsonl
 streamtest/stream_log.jsonl
+
+# Raw Stitch design exports & local images
+stitch_smartseek_ai_video_investigation/
+stitch_extract/
+frontend/_stitch_ref/
+frontend/public/images/

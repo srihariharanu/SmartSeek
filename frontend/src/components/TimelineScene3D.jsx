@@ -78,7 +78,13 @@ function Ribbon({ curve, progress }) {
 function PinNode({ event, curve, duration, isSelected, onSelect, compact }) {
   const [hovered, setHovered] = useState(false);
   const sphereRef = useRef(null);
+  const pillarRef = useRef(null);
   const pulseRef = useRef(null);
+  // Spring pop-in state for newly streamed SSE nodes
+  const springScale = useRef(0.01);
+  const springVel = useRef(0);
+  const pillarSpring = useRef(0.01);
+  const pillarVel = useRef(0);
 
   const sevKey = severityKeyFromValue(event.severity);
   const meta = SEVERITY_META[sevKey];
@@ -89,10 +95,30 @@ function PinNode({ event, curve, duration, isSelected, onSelect, compact }) {
   const radius = sevKey === 'critical' ? 0.19 : sevKey === 'moderate' ? 0.155 : 0.125;
 
   useFrame((state, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const target = isSelected ? 1.32 : hovered ? 1.24 : 1.0;
+
+    // Under-damped elastic spring for sphere pop-in + hover/click bounce
+    const stiffness = 260;
+    const damping = 16;
+    const force = (target - springScale.current) * stiffness;
+    springVel.current = (springVel.current + force * dt) * Math.exp(-damping * dt);
+    springScale.current = Math.max(0.01, springScale.current + springVel.current * dt);
+
     if (sphereRef.current) {
-      const target = isSelected || hovered ? 1.28 : 1;
-      sphereRef.current.scale.lerp(new THREE.Vector3(target, target, target), Math.min(1, delta * 10));
+      sphereRef.current.scale.setScalar(springScale.current);
     }
+
+    // Elastic rise for vertical pillar
+    const pForce = (1.0 - pillarSpring.current) * 210;
+    pillarVel.current = (pillarVel.current + pForce * dt) * Math.exp(-15 * dt);
+    pillarSpring.current = Math.max(0.01, pillarSpring.current + pillarVel.current * dt);
+
+    if (pillarRef.current) {
+      pillarRef.current.scale.set(1, pillarSpring.current, 1);
+      pillarRef.current.position.y = (height * pillarSpring.current) / 2;
+    }
+
     if (pulseRef.current) {
       const s = 1 + Math.sin(state.clock.getElapsedTime() * 3.2 + t * 8) * 0.2;
       pulseRef.current.scale.set(s, s, 1);
@@ -116,7 +142,7 @@ function PinNode({ event, curve, duration, isSelected, onSelect, compact }) {
         />
       </mesh>
 
-      <mesh position={[0, height / 2, 0]} castShadow>
+      <mesh ref={pillarRef} position={[0, height / 2, 0]} castShadow>
         <cylinderGeometry args={[0.028, 0.042, height, 14]} />
         <meshStandardMaterial
           color={meta.color}
@@ -132,6 +158,8 @@ function PinNode({ event, curve, duration, isSelected, onSelect, compact }) {
         castShadow
         onClick={(e) => {
           e.stopPropagation();
+          // Tactile bounce kick on click
+          springVel.current += 4.2;
           onSelect?.(event);
         }}
         onPointerOver={(e) => {

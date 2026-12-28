@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { motion, useMotionValue, useSpring } from 'framer-motion';
 import {
   AlertTriangle,
   Pause,
@@ -14,6 +15,13 @@ import {
   formatTime,
   severityKeyFromValue,
 } from '../data/cases.js';
+import {
+  ELASTIC_SPRING,
+  RUBBER_BAND,
+  RUBBER_CARD_PROPS,
+  RUBBER_CARD_Y_PROPS,
+  SQUISH_BUTTON,
+} from '../utils/motion.js';
 
 export default function InvestigationConsole({
   activeCase,
@@ -38,9 +46,16 @@ export default function InvestigationConsole({
   const [searchQuery, setSearchQuery] = useState('');
   const [isPlaying, setIsPlaying] = useState(false);
   const [speedIdx, setSpeedIdx] = useState(0);
+  const [scrubOrigin, setScrubOrigin] = useState('center');
   const videoRef = useRef(null);
   const fileInputRef = useRef(null);
+  const scrubberRef = useRef(null);
+  const isScrubbingRef = useRef(false);
   const speeds = [1, 1.5, 2, 0.5];
+
+  // Elastic pull-to-stretch motion values for timeline scrubber overscroll
+  const rawStretchX = useMotionValue(1);
+  const stretchX = useSpring(rawStretchX, RUBBER_BAND);
 
   const duration = activeCase.duration || 134;
   const progressPct = Math.max(0, Math.min(100, (currentTime / duration) * 100));
@@ -79,6 +94,50 @@ export default function InvestigationConsole({
     if (videoRef.current && uploadedVideoUrl) {
       videoRef.current.currentTime = secs;
     }
+  };
+
+  const applyScrubPointer = (clientX) => {
+    if (!scrubberRef.current) return;
+    const rect = scrubberRef.current.getBoundingClientRect();
+    const rawPct = (clientX - rect.left) / rect.width;
+
+    if (rawPct < 0) {
+      const over = Math.min(1, Math.abs(rawPct));
+      setScrubOrigin('right center');
+      rawStretchX.set(1 + over * 0.08);
+      setCurrentTime(0);
+    } else if (rawPct > 1) {
+      const over = Math.min(1, rawPct - 1);
+      setScrubOrigin('left center');
+      rawStretchX.set(1 + over * 0.08);
+      setCurrentTime(duration);
+    } else {
+      rawStretchX.set(1);
+      const secs = Math.floor(rawPct * duration);
+      setCurrentTime(secs);
+      if (videoRef.current && uploadedVideoUrl) {
+        videoRef.current.currentTime = secs;
+      }
+    }
+  };
+
+  const handleScrubPointerDown = (e) => {
+    isScrubbingRef.current = true;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    applyScrubPointer(e.clientX);
+  };
+
+  const handleScrubPointerMove = (e) => {
+    if (!isScrubbingRef.current) return;
+    applyScrubPointer(e.clientX);
+  };
+
+  const handleScrubPointerUp = (e) => {
+    if (!isScrubbingRef.current) return;
+    isScrubbingRef.current = false;
+    e.currentTarget.releasePointerCapture?.(e.pointerId);
+    // Elastic snap back to natural width
+    rawStretchX.set(1);
   };
 
   const handlePlayToggle = () => {
@@ -120,8 +179,11 @@ export default function InvestigationConsole({
     <main className="flex-1 w-full max-w-7xl mx-auto p-6 flex flex-col gap-4">
       {/* Non-blocking API error banner */}
       {streamError && (
-        <div
+        <motion.div
           role="alert"
+          initial={{ opacity: 0, y: -10, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={ELASTIC_SPRING}
           className="rounded-md border border-severity-moderate bg-severity-moderate-container px-4 py-3 flex flex-wrap items-center justify-between gap-3"
         >
           <div className="flex items-start gap-2.5">
@@ -138,13 +200,14 @@ export default function InvestigationConsole({
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button
+            <motion.button
+              {...SQUISH_BUTTON}
               type="button"
               onClick={onLoadDemo}
               className="px-3 py-1 rounded bg-primary text-on-primary font-body text-label-sm hover:bg-primary-container transition-colors"
             >
               Load Demo Data
-            </button>
+            </motion.button>
             <button
               type="button"
               onClick={onDismissError}
@@ -154,12 +217,15 @@ export default function InvestigationConsole({
               <X className="w-4 h-4" />
             </button>
           </div>
-        </div>
+        </motion.div>
       )}
 
-      {/* Top 4-Card KPI Row */}
+      {/* Top 4-Card KPI Row with tactile rubber-band drag & snap-back */}
       <section aria-label="Key Investigation Metrics" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
-        <article className="bg-surface border border-outline-variant rounded-md p-4 hover:shadow-sm transition-shadow flex flex-col justify-between gap-1">
+        <motion.article
+          {...RUBBER_CARD_PROPS}
+          className="bg-surface border border-outline-variant rounded-md p-4 hover:shadow-sm cursor-grab active:cursor-grabbing flex flex-col justify-between gap-1"
+        >
           <span className="font-body text-label-sm text-on-surface-variant">Events Detected</span>
           <span className="font-headline text-headline-lg text-on-surface tabular-nums">
             {events.length}
@@ -167,9 +233,12 @@ export default function InvestigationConsole({
           <span className="font-body text-body-md text-on-surface-variant">
             {counts.critical} Critical • {counts.moderate} Moderate • {counts.routine} Routine
           </span>
-        </article>
+        </motion.article>
 
-        <article className="bg-surface border border-outline-variant rounded-md p-4 hover:shadow-sm transition-shadow flex flex-col justify-between gap-1">
+        <motion.article
+          {...RUBBER_CARD_PROPS}
+          className="bg-surface border border-outline-variant rounded-md p-4 hover:shadow-sm cursor-grab active:cursor-grabbing flex flex-col justify-between gap-1"
+        >
           <span className="font-body text-label-sm text-on-surface-variant">Agentic Tokens Used</span>
           <div className="flex items-baseline gap-2 flex-wrap">
             <span className="font-headline text-headline-lg text-on-surface tabular-nums">
@@ -182,9 +251,12 @@ export default function InvestigationConsole({
           <span className="font-body text-body-md text-on-surface-variant">
             Gemini Helium adaptive
           </span>
-        </article>
+        </motion.article>
 
-        <article className="bg-surface border border-outline-variant rounded-md p-4 hover:shadow-sm transition-shadow flex flex-col justify-between gap-1">
+        <motion.article
+          {...RUBBER_CARD_PROPS}
+          className="bg-surface border border-outline-variant rounded-md p-4 hover:shadow-sm cursor-grab active:cursor-grabbing flex flex-col justify-between gap-1"
+        >
           <span className="font-body text-label-sm text-on-surface-variant">Static 1 FPS Baseline</span>
           <span className="font-headline text-headline-lg text-on-surface tabular-nums">
             {activeCase.tokensBaseline.toLocaleString()}
@@ -192,9 +264,12 @@ export default function InvestigationConsole({
           <span className="font-body text-body-md text-on-surface-variant">
             Skipped {activeCase.skippedPct}% of footage
           </span>
-        </article>
+        </motion.article>
 
-        <article className="bg-surface border border-outline-variant rounded-md p-4 hover:shadow-sm transition-shadow flex flex-col justify-between gap-1">
+        <motion.article
+          {...RUBBER_CARD_PROPS}
+          className="bg-surface border border-outline-variant rounded-md p-4 hover:shadow-sm cursor-grab active:cursor-grabbing flex flex-col justify-between gap-1"
+        >
           <span className="font-body text-label-sm text-on-surface-variant">Peak Confidence</span>
           <span className="font-headline text-headline-lg text-on-surface tabular-nums">
             {events.length > 0 ? `${Math.round(counts.peak * 100)}%` : '—'}
@@ -202,7 +277,7 @@ export default function InvestigationConsole({
           <span className="font-body text-body-md text-on-surface-variant">
             Gemini Decision-2
           </span>
-        </article>
+        </motion.article>
       </section>
 
       {/* Main Split Canvas (8 / 4 cols) */}
@@ -210,8 +285,13 @@ export default function InvestigationConsole({
         {/* Left (8 cols) */}
         <section className="lg:col-span-8 flex flex-col gap-4">
           {viewMode === '3d' ? (
-            /* Live Interactive 3D Timeline View */
-            <div className="bg-surface border border-outline-variant rounded-md overflow-hidden">
+            <motion.div
+              key="view-3d"
+              initial={{ opacity: 0, scale: 0.97 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={ELASTIC_SPRING}
+              className="bg-surface border border-outline-variant rounded-md overflow-hidden"
+            >
               <div className="px-4 py-2.5 border-b border-outline-variant flex items-center justify-between">
                 <span className="font-body text-label-lg text-on-surface">
                   3D Spatial Event Timeline
@@ -229,10 +309,15 @@ export default function InvestigationConsole({
                   onSelectEvent={handleSeekEvent}
                 />
               </div>
-            </div>
+            </motion.div>
           ) : viewMode === 'list' ? (
-            /* Dense Forensic List View */
-            <div className="bg-surface border border-outline-variant rounded-md overflow-hidden">
+            <motion.div
+              key="view-list"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={ELASTIC_SPRING}
+              className="bg-surface border border-outline-variant rounded-md overflow-hidden"
+            >
               <div className="px-4 py-2.5 border-b border-outline-variant flex items-center justify-between">
                 <span className="font-body text-label-lg text-on-surface">Event Index</span>
                 <span className="font-mono text-mono-sm text-on-surface-variant tabular-nums">
@@ -289,10 +374,15 @@ export default function InvestigationConsole({
                   </tbody>
                 </table>
               </div>
-            </div>
+            </motion.div>
           ) : (
-            /* Default Timeline View: Synced Video Player + Horizontal Scrubber */
-            <div className="bg-surface border border-outline-variant rounded-md overflow-hidden">
+            <motion.div
+              key="view-timeline"
+              initial={{ opacity: 0, scale: 0.985 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={ELASTIC_SPRING}
+              className="bg-surface border border-outline-variant rounded-md overflow-hidden"
+            >
               <div className="relative aspect-video bg-primary">
                 {uploadedVideoUrl ? (
                   <video
@@ -310,33 +400,36 @@ export default function InvestigationConsole({
                 )}
                 <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-primary/80 via-primary/35 to-transparent pointer-events-none" />
 
-                {/* Floating Controls */}
                 <div className="absolute inset-x-4 bottom-3 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <button
+                    <motion.button
+                      {...SQUISH_BUTTON}
                       type="button"
                       onClick={handlePlayToggle}
                       aria-label={isPlaying ? 'Pause video' : 'Play video'}
                       className="w-8 h-8 rounded-full bg-surface text-on-surface flex items-center justify-center hover:bg-surface-container transition-colors"
                     >
                       {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
-                    </button>
-                    <button
+                    </motion.button>
+                    <motion.button
+                      {...SQUISH_BUTTON}
                       type="button"
                       onClick={handleSpeedCycle}
                       className="px-2.5 py-1 rounded bg-surface/90 text-on-surface font-mono text-mono-sm hover:bg-surface transition-colors"
                     >
                       {speeds[speedIdx]}x
-                    </button>
-                    <button
+                    </motion.button>
+                    <motion.button
+                      {...SQUISH_BUTTON}
                       type="button"
                       onClick={handleStepForward}
                       aria-label="Step frame forward"
                       className="w-8 h-8 rounded bg-surface/90 text-on-surface flex items-center justify-center hover:bg-surface transition-colors"
                     >
                       <SkipForward className="w-4 h-4" />
-                    </button>
-                    <button
+                    </motion.button>
+                    <motion.button
+                      {...SQUISH_BUTTON}
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
                       aria-label="Upload local video"
@@ -344,7 +437,7 @@ export default function InvestigationConsole({
                     >
                       <Upload className="w-3.5 h-3.5" />
                       Local MP4
-                    </button>
+                    </motion.button>
                     <input
                       ref={fileInputRef}
                       type="file"
@@ -368,8 +461,8 @@ export default function InvestigationConsole({
                 </div>
               </div>
 
-              {/* Multi-Track Horizontal Event Scrubber */}
-              <div className="p-4 border-t border-outline-variant flex flex-col gap-2">
+              {/* Elastic Pull-to-Stretch Horizontal Event Scrubber */}
+              <div className="p-4 border-t border-outline-variant flex flex-col gap-2 select-none">
                 <div className="flex items-center justify-between">
                   <span className="font-body text-label-sm text-on-surface">Event Scrubber</span>
                   <span className="font-mono text-mono-sm text-on-surface-variant tabular-nums">
@@ -377,22 +470,20 @@ export default function InvestigationConsole({
                   </span>
                 </div>
 
-                <div
-                  className="relative h-8 flex items-center cursor-pointer"
-                  onClick={(e) => {
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-                    const secs = Math.floor(pct * duration);
-                    setCurrentTime(secs);
-                    if (videoRef.current && uploadedVideoUrl) {
-                      videoRef.current.currentTime = secs;
-                    }
-                  }}
+                <motion.div
+                  ref={scrubberRef}
+                  style={{ scaleX: stretchX, transformOrigin: scrubOrigin }}
+                  onPointerDown={handleScrubPointerDown}
+                  onPointerMove={handleScrubPointerMove}
+                  onPointerUp={handleScrubPointerUp}
+                  onPointerCancel={handleScrubPointerUp}
+                  className="relative h-8 flex items-center cursor-pointer touch-none"
                 >
                   <div className="w-full h-2 rounded-full bg-surface-container border border-outline-variant overflow-hidden">
-                    <div
-                      className="h-full bg-accent transition-all duration-150"
-                      style={{ width: `${progressPct}%` }}
+                    <motion.div
+                      animate={{ width: `${progressPct}%` }}
+                      transition={ELASTIC_SPRING}
+                      className="h-full bg-accent"
                     />
                   </div>
 
@@ -402,64 +493,70 @@ export default function InvestigationConsole({
                     const leftPct = Math.max(2, Math.min(98, (ev.seconds / duration) * 100));
                     const isSelected = selectedEvent?.id === ev.id;
                     return (
-                      <button
+                      <motion.button
                         key={ev.id}
                         type="button"
+                        initial={{ scale: 0, opacity: 0 }}
+                        animate={{ scale: isSelected ? 1.18 : 1, opacity: 1 }}
+                        whileHover={{ scale: 1.35 }}
+                        whileTap={{ scale: 0.9 }}
+                        transition={RUBBER_BAND}
                         onClick={(e) => {
                           e.stopPropagation();
                           handleSeekEvent(ev);
                         }}
                         aria-label={`${ev.timestamp} ${meta.label}`}
-                        className={`group absolute top-2 w-4 h-4 -ml-2 rounded-full border-2 border-surface shadow-sm hover:scale-125 transition-transform ${meta.dotClass} ${
-                          isSelected ? 'ring-2 ring-accent scale-110' : ''
+                        className={`group absolute top-2 w-4 h-4 -ml-2 rounded-full border-2 border-surface shadow-sm ${meta.dotClass} ${
+                          isSelected ? 'ring-2 ring-accent' : ''
                         }`}
                         style={{ left: `${leftPct}%` }}
                       >
                         <span className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute bottom-6 left-1/2 -translate-x-1/2 px-2 py-1 rounded bg-primary text-on-primary font-mono text-mono-sm whitespace-nowrap shadow-md z-10">
                           {ev.timestamp} • {meta.label} ({Math.round((ev.is_real_match || 0.9) * 100)}%)
                         </span>
-                      </button>
+                      </motion.button>
                     );
                   })}
-                </div>
+                </motion.div>
               </div>
-            </div>
+            </motion.div>
           )}
 
-          {/* Tabbed Panel: Live Agent Trace | Token Comparison */}
+          {/* Tabbed Panel: Live Agent Trace | Token Comparison with sliding layoutId pill */}
           <section
             id="trace-panel"
             aria-label="Agent Diagnostics"
             className="bg-surface border border-outline-variant rounded-md p-4 flex flex-col gap-3"
           >
             <div className="flex items-center justify-between border-b border-outline-variant pb-2">
-              <div className="flex items-center gap-2" role="tablist">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={diagTab === 'trace'}
-                  onClick={() => setDiagTab('trace')}
-                  className={`px-3 py-1 rounded font-body text-label-lg transition-colors ${
-                    diagTab === 'trace'
-                      ? 'bg-surface-container text-on-surface'
-                      : 'text-on-surface-variant hover:text-on-surface'
-                  }`}
-                >
-                  Live Agent Trace
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={diagTab === 'tokens'}
-                  onClick={() => setDiagTab('tokens')}
-                  className={`px-3 py-1 rounded font-body text-label-lg transition-colors ${
-                    diagTab === 'tokens'
-                      ? 'bg-surface-container text-on-surface'
-                      : 'text-on-surface-variant hover:text-on-surface'
-                  }`}
-                >
-                  Token Comparison
-                </button>
+              <div className="flex items-center gap-1 p-0.5 rounded bg-surface-container-low border border-outline-variant" role="tablist">
+                {[
+                  { id: 'trace', label: 'Live Agent Trace' },
+                  { id: 'tokens', label: 'Token Comparison' },
+                ].map((t) => {
+                  const active = diagTab === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setDiagTab(t.id)}
+                      className={`relative px-3 py-1 rounded font-body text-label-lg transition-colors ${
+                        active ? 'text-on-surface' : 'text-on-surface-variant hover:text-on-surface'
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="diag-active-tab"
+                          transition={ELASTIC_SPRING}
+                          className="absolute inset-0 rounded bg-surface shadow-sm border border-outline-variant"
+                        />
+                      )}
+                      <span className="relative z-10">{t.label}</span>
+                    </button>
+                  );
+                })}
               </div>
               <span className="font-mono text-mono-sm text-on-surface-variant">
                 {isStreaming ? 'Streaming…' : 'Gemini Helium • SSE'}
@@ -467,15 +564,18 @@ export default function InvestigationConsole({
             </div>
 
             {diagTab === 'trace' ? (
-              <div className="flex flex-col gap-2 max-h-52 overflow-y-auto subtle-scroll pr-1">
+              <div className="flex flex-col gap-2 max-h-52 overflow-y-auto overscroll-contain subtle-scroll pr-1">
                 {traces.length === 0 ? (
                   <p className="font-body text-body-md text-on-surface-variant py-2">
                     Click <strong>Load Demo</strong> or <strong>Run Investigation</strong> to stream live agent traces.
                   </p>
                 ) : (
                   traces.map((tr, idx) => (
-                    <div
+                    <motion.div
                       key={`${tr.timestamp}-${idx}`}
+                      initial={{ opacity: 0, x: -12 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={ELASTIC_SPRING}
                       className={`flex items-center justify-between py-1.5 px-2.5 rounded border ${
                         tr.tone === 'accent'
                           ? 'bg-accent-container/50 border-accent/30'
@@ -503,7 +603,7 @@ export default function InvestigationConsole({
                       >
                         {tr.tokens} tok
                       </span>
-                    </div>
+                    </motion.div>
                   ))
                 )}
               </div>
@@ -519,9 +619,12 @@ export default function InvestigationConsole({
                     </span>
                   </div>
                   <div className="w-full h-2.5 rounded-full bg-surface-container overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-accent transition-all duration-300"
-                      style={{ width: `${agenticWidthPct}%` }}
+                    <motion.div
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: agenticWidthPct / 100 }}
+                      transition={ELASTIC_SPRING}
+                      style={{ transformOrigin: 'left center' }}
+                      className="h-full w-full rounded-full bg-accent"
                     />
                   </div>
                 </div>
@@ -570,7 +673,12 @@ export default function InvestigationConsole({
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by severity">
+            {/* Shared-element sliding liquid severity filter pills */}
+            <div
+              className="flex flex-wrap items-center gap-1 p-1 rounded-full bg-surface-container border border-outline-variant"
+              role="group"
+              aria-label="Filter by severity"
+            >
               {['all', 'critical', 'moderate', 'routine'].map((sev) => {
                 const active = sevFilter === sev;
                 return (
@@ -578,20 +686,25 @@ export default function InvestigationConsole({
                     key={sev}
                     type="button"
                     onClick={() => setSevFilter(sev)}
-                    className={`px-2.5 py-1 rounded-full font-body text-label-sm capitalize transition-colors ${
-                      active
-                        ? 'bg-primary text-on-primary'
-                        : 'bg-surface-container text-on-surface-variant hover:text-on-surface'
+                    className={`relative px-2.5 py-1 rounded-full font-body text-label-sm capitalize transition-colors ${
+                      active ? 'text-on-primary' : 'text-on-surface-variant hover:text-on-surface'
                     }`}
                   >
-                    {sev}
+                    {active && (
+                      <motion.span
+                        layoutId="severity-filter-pill"
+                        transition={ELASTIC_SPRING}
+                        className="absolute inset-0 rounded-full bg-primary shadow-sm"
+                      />
+                    )}
+                    <span className="relative z-10">{sev}</span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <div className="flex flex-col gap-2 max-h-[540px] overflow-y-auto subtle-scroll pr-0.5">
+          <div className="flex flex-col gap-2 max-h-[540px] overflow-y-auto overscroll-contain subtle-scroll pr-0.5 py-1">
             {filteredEvents.length === 0 ? (
               <p className="font-body text-body-md text-on-surface-variant text-center py-8">
                 {isStreaming ? 'Waiting for events from stream…' : 'No matching events yet.'}
@@ -605,10 +718,14 @@ export default function InvestigationConsole({
                 const matchPct = Math.round((ev.is_real_match || 0.9) * 100);
 
                 return (
-                  <article
+                  <motion.article
                     key={ev.id}
+                    layout
+                    initial={{ opacity: 0, y: 14, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    {...RUBBER_CARD_Y_PROPS}
                     onClick={() => handleSeekEvent(ev)}
-                    className={`rounded border bg-surface p-3 cursor-pointer transition-all flex flex-col gap-2 ${
+                    className={`rounded border bg-surface p-3 cursor-grab active:cursor-grabbing flex flex-col gap-2 ${
                       isSelected
                         ? 'border-accent ring-1 ring-accent shadow-sm'
                         : 'border-outline-variant hover:shadow-sm'
@@ -645,7 +762,8 @@ export default function InvestigationConsole({
                         </span>
                       </div>
 
-                      <button
+                      <motion.button
+                        {...SQUISH_BUTTON}
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -658,9 +776,9 @@ export default function InvestigationConsole({
                         }`}
                       >
                         {isPinned ? 'Pinned' : 'Pin'}
-                      </button>
+                      </motion.button>
                     </div>
-                  </article>
+                  </motion.article>
                 );
               })
             )}

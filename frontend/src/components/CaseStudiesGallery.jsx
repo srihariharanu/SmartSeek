@@ -1,5 +1,11 @@
 import React, { useState } from 'react';
+import { motion } from 'framer-motion';
 import { CASE_STUDIES, severityKeyFromValue } from '../data/cases.js';
+import {
+  ELASTIC_SPRING,
+  RUBBER_CARD_PROPS,
+  SQUISH_BUTTON,
+} from '../utils/motion.js';
 
 const FILTERS = [
   { id: 'all', label: 'All Feeds' },
@@ -27,7 +33,12 @@ export default function CaseStudiesGallery({ onLaunchCase }) {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Feed categories">
+        {/* Shared-element sliding liquid filter pills */}
+        <div
+          className="flex flex-wrap items-center gap-1 p-1 rounded-full bg-surface-container border border-outline-variant"
+          role="tablist"
+          aria-label="Feed categories"
+        >
           {FILTERS.map((f) => {
             const active = filter === f.id;
             return (
@@ -37,13 +48,18 @@ export default function CaseStudiesGallery({ onLaunchCase }) {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setFilter(f.id)}
-                className={`px-3.5 py-1.5 rounded-full font-body text-label-sm transition-colors ${
-                  active
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface'
+                className={`relative px-3.5 py-1.5 rounded-full font-body text-label-sm transition-colors ${
+                  active ? 'text-on-primary' : 'text-on-surface-variant hover:text-on-surface'
                 }`}
               >
-                {f.label}
+                {active && (
+                  <motion.span
+                    layoutId="case-category-pill"
+                    transition={ELASTIC_SPRING}
+                    className="absolute inset-0 rounded-full bg-primary shadow-sm"
+                  />
+                )}
+                <span className="relative z-10">{f.label}</span>
               </button>
             );
           })}
@@ -51,12 +67,17 @@ export default function CaseStudiesGallery({ onLaunchCase }) {
       </section>
 
       {visibleCases.length === 0 ? (
-        <div className="bg-surface border border-outline-variant rounded-md p-12 text-center">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={ELASTIC_SPRING}
+          className="bg-surface border border-outline-variant rounded-md p-12 text-center"
+        >
           <p className="text-title-md text-on-surface">No feeds in this category yet</p>
           <p className="text-body-md text-on-surface-variant mt-1">
             Switch back to All Feeds or analyze a custom video in the Console.
           </p>
-        </div>
+        </motion.div>
       ) : (
         <section
           aria-label="Case Study Cards"
@@ -68,15 +89,18 @@ export default function CaseStudiesGallery({ onLaunchCase }) {
             const rout = cs.events.filter((e) => severityKeyFromValue(e.severity) === 'routine').length;
 
             return (
-              <article
+              <motion.article
                 key={cs.id}
-                className="bg-surface border border-outline-variant rounded-md p-4 hover:shadow-sm transition-shadow flex flex-col justify-between gap-4 h-full"
+                layout
+                {...RUBBER_CARD_PROPS}
+                className="bg-surface border border-outline-variant rounded-md p-4 hover:shadow-sm flex flex-col justify-between gap-4 h-full cursor-grab active:cursor-grabbing"
               >
                 <div className="flex flex-col gap-2">
                   <div className="relative rounded overflow-hidden aspect-video border border-outline-variant">
                     <img
                       src={cs.thumbnail}
                       alt={cs.title}
+                      draggable="false"
                       className="w-full h-full object-cover"
                     />
                     <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-primary/80 to-transparent pointer-events-none" />
@@ -116,14 +140,15 @@ export default function CaseStudiesGallery({ onLaunchCase }) {
                   </div>
                 </div>
 
-                <button
+                <motion.button
+                  {...SQUISH_BUTTON}
                   type="button"
                   onClick={() => onLaunchCase(cs)}
                   className="w-full inline-flex items-center justify-center px-4 py-2 rounded bg-primary text-on-primary hover:bg-primary-container font-body text-label-lg transition-colors"
                 >
                   Launch in Console →
-                </button>
-              </article>
+                </motion.button>
+              </motion.article>
             );
           })}
         </section>

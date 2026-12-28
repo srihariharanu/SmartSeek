@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { SEVERITY_META, severityKeyFromValue } from '../data/cases.js';
+import { ELASTIC_SPRING, GENTLE_SETTLE, SQUISH_BUTTON } from '../utils/motion.js';
 
 function downloadFile(filename, content, mimeType) {
   const blob = new Blob([content], { type: mimeType });
@@ -21,8 +23,6 @@ export default function ExportModal({
   pinnedEvents = [],
 }) {
   const [feedback, setFeedback] = useState('');
-
-  if (!isOpen) return null;
 
   const sortedPinned = [...pinnedEvents].sort((a, b) => (a.seconds || 0) - (b.seconds || 0));
 
@@ -87,21 +87,31 @@ export default function ExportModal({
   };
 
   return (
-    <div className="print-modal-shell fixed inset-0 z-50 flex items-center justify-center p-4 lg:p-6">
-      {/* Dimmed backdrop */}
-      <div
-        className="no-print fixed inset-0 bg-primary/25 backdrop-blur-sm"
-        aria-hidden="true"
-        onClick={onClose}
-      />
+    <AnimatePresence>
+      {isOpen && (
+        <div className="print-modal-shell fixed inset-0 z-50 flex items-center justify-center p-4 lg:p-6">
+          {/* Dimmed backdrop */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={GENTLE_SETTLE}
+            className="no-print fixed inset-0 bg-primary/25 backdrop-blur-sm"
+            aria-hidden="true"
+            onClick={onClose}
+          />
 
-      {/* Centered SaaS Export Modal */}
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="export-modal-title"
-        className="print-modal-card relative z-10 w-full max-w-2xl bg-surface border border-outline-variant rounded-md shadow-xl p-6 flex flex-col gap-4"
-      >
+          {/* Centered SaaS Export Modal */}
+          <motion.section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="export-modal-title"
+            initial={{ opacity: 0, scale: 0.92, y: 18 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.94, y: 12 }}
+            transition={ELASTIC_SPRING}
+            className="print-modal-card relative z-10 w-full max-w-2xl bg-surface border border-outline-variant rounded-md shadow-xl p-6 flex flex-col gap-4"
+          >
         <header className="flex items-center justify-between gap-4 pb-4 border-b border-outline-variant">
           <div>
             <h1 id="export-modal-title" className="font-headline text-headline-md text-on-surface">
@@ -199,35 +209,45 @@ export default function ExportModal({
 
         {/* Bottom Action Buttons */}
         <footer className="no-print flex flex-wrap items-center justify-end gap-2 pt-1">
-          <button
+          <motion.button
+            {...SQUISH_BUTTON}
             type="button"
             onClick={handleDownloadJson}
             className="px-3.5 py-2 rounded border border-outline-variant bg-surface text-on-surface hover:bg-surface-container font-body text-label-lg transition-colors"
           >
             Download JSON
-          </button>
-          <button
+          </motion.button>
+          <motion.button
+            {...SQUISH_BUTTON}
             type="button"
             onClick={handleDownloadMarkdown}
             className="px-3.5 py-2 rounded border border-outline-variant bg-surface text-on-surface hover:bg-surface-container font-body text-label-lg transition-colors"
           >
             Download Markdown
-          </button>
-          <button
+          </motion.button>
+          <motion.button
+            {...SQUISH_BUTTON}
             type="button"
             onClick={handlePrintPdf}
             className="px-4 py-2 rounded bg-primary text-on-primary hover:bg-primary-container font-body text-label-lg transition-colors"
           >
             Print / Save PDF
-          </button>
+          </motion.button>
         </footer>
 
         {feedback && (
-          <p className="no-print font-mono text-mono-sm text-on-surface-variant text-right">
+          <motion.p
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={ELASTIC_SPRING}
+            className="no-print font-mono text-mono-sm text-on-surface-variant text-right"
+          >
             {feedback}
-          </p>
+          </motion.p>
         )}
-      </section>
-    </div>
+          </motion.section>
+        </div>
+      )}
+    </AnimatePresence>
   );
 }
