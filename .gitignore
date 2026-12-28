@@ -1,0 +1,7 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+smartseek/backend/stream_log.jsonl
+streamtest/stream_log.jsonl
+streamtest/*.mp4
