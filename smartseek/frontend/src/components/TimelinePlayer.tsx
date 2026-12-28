@@ -66,8 +66,8 @@ export default function TimelinePlayer({
   };
 
   return (
-    <section className="min-w-0 rounded-xl border border-line bg-panel shadow-glow">
-      <div className="relative aspect-video overflow-hidden rounded-t-xl bg-black">
+    <section className="min-w-0 rounded-md border border-line bg-panel shadow-sm">
+      <div className="relative aspect-video overflow-hidden rounded-t-md bg-black">
         {videoUrl ? (
           <video
             ref={videoRef}
@@ -85,25 +85,26 @@ export default function TimelinePlayer({
             onEnded={() => setPlaying(false)}
           />
         ) : (
-          <div className="flex h-full flex-col items-center justify-center gap-3 text-slate-500">
-            <VideoOff size={30} strokeWidth={1.5} />
-            <p className="text-sm">Select a local MP4 to begin review</p>
+          <div className="flex h-full flex-col items-center justify-center gap-4 bg-gradient-to-br from-slate-800 via-slate-900 to-indigo-950 text-white">
+            <VideoOff size={36} strokeWidth={1.5} className="text-indigo-200" />
+            <p className="text-xl font-semibold tracking-tight">Select footage to review</p>
+            <label htmlFor="review-file" className="cursor-pointer rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-indigo-800 shadow-md hover:bg-indigo-50">Choose local MP4</label>
           </div>
         )}
       </div>
 
       <div className="space-y-4 p-4 sm:p-5">
         <div className="flex items-center gap-2">
-          <button aria-label="Back 5 seconds" onClick={() => seek(currentTime - 5)} disabled={!videoUrl} className="rounded-md p-2 text-slate-300 hover:bg-slate-800 disabled:opacity-30">
+          <button aria-label="Back 5 seconds" onClick={() => seek(currentTime - 5)} disabled={!videoUrl} className="rounded-md p-2 text-gray-800 hover:bg-indigo-50 disabled:opacity-30">
             <SkipBack size={17} />
           </button>
           <button aria-label={playing ? "Pause" : "Play"} onClick={togglePlayback} disabled={!videoUrl} className="rounded-full bg-slate-100 p-2.5 text-slate-950 hover:bg-white disabled:opacity-30">
             {playing ? <Pause size={17} fill="currentColor" /> : <Play size={17} fill="currentColor" />}
           </button>
-          <button aria-label="Forward 5 seconds" onClick={() => seek(currentTime + 5)} disabled={!videoUrl} className="rounded-md p-2 text-slate-300 hover:bg-slate-800 disabled:opacity-30">
+          <button aria-label="Forward 5 seconds" onClick={() => seek(currentTime + 5)} disabled={!videoUrl} className="rounded-md p-2 text-gray-800 hover:bg-indigo-50 disabled:opacity-30">
             <SkipForward size={17} />
           </button>
-          <span className="ml-2 font-mono text-xs text-slate-400">{formatTime(currentTime)} / {formatTime(duration)}</span>
+          <span className="ml-2 font-mono text-xs text-gray-800">{formatTime(currentTime)} / {formatTime(duration)}</span>
           <span className="ml-auto hidden text-[11px] text-slate-600 sm:block">J / K / L · Space</span>
         </div>
 
@@ -112,13 +113,13 @@ export default function TimelinePlayer({
             <span>Evidence timeline</span>
             <span>Coverage + findings</span>
           </div>
-          <div className="relative h-12 overflow-hidden rounded-lg border border-slate-800 bg-[#090d12]">
-            <div className="absolute inset-x-0 top-0 h-5 border-b border-slate-800/80">
+          <div className="relative h-12 overflow-hidden rounded-lg border border-gray-200 bg-[#090d12]">
+            <div className="absolute inset-x-0 top-0 h-5 border-b border-gray-200/80">
               {checkedSegments.map(([start, end], index) => (
                 <div
                   key={`${start}-${end}-${index}`}
                   title={`Inspected ${formatTime(start)} – ${formatTime(end)}`}
-                  className="absolute top-0 h-full bg-cyan-400/20"
+                  className="absolute top-0 h-full bg-indigo-400/20"
                   style={{ left: `${(start / timelineDuration) * 100}%`, width: `${Math.max(0.6, ((end - start) / timelineDuration) * 100)}%` }}
                 />
               ))}
@@ -130,7 +131,7 @@ export default function TimelinePlayer({
                   aria-label={`Seek to ${finding.description}`}
                   title={`${finding.description} · ${formatTime(finding.start_sec)}`}
                   onClick={() => seek(finding.start_sec)}
-                  className={`absolute bottom-1 top-1 min-w-[5px] rounded-sm transition-transform hover:scale-y-125 ${markerClass(finding)} ${finding.status === "rejected" ? "after:absolute after:left-0 after:right-0 after:top-1/2 after:h-px after:bg-slate-950" : ""}`}
+                  className={`absolute bottom-1 top-1 min-w-[5px] rounded-sm transition-transform hover:scale-y-125 ${markerClass(finding)} ${finding.status === "rejected" ? "after:absolute after:left-0 after:right-0 after:top-1/2 after:h-px after:bg-gray-50" : ""}`}
                   style={{ left: `${(finding.start_sec / timelineDuration) * 100}%`, width: `${Math.max(0.8, ((finding.end_sec - finding.start_sec) / timelineDuration) * 100)}%` }}
                 />
               ))}
@@ -149,7 +150,7 @@ export default function TimelinePlayer({
             />
           </div>
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-slate-500">
-            <span><i className="mr-1 inline-block h-2 w-3 rounded-sm bg-cyan-400/20" />Inspected</span>
+            <span><i className="mr-1 inline-block h-2 w-3 rounded-sm bg-indigo-400/20" />Inspected</span>
             <span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-emerald-400" />Confirmed</span>
             <span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-slate-500" />Rejected</span>
             <span><i className="hatched-amber mr-1 inline-block h-2 w-2 rounded-sm border border-amber-400" />Review</span>

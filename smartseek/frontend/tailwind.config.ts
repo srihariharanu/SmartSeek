@@ -9,9 +9,9 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: "#080b0f",
-        panel: "#0e131a",
-        line: "#202936",
+        ink: "#F9FAFB",
+        panel: "#FFFFFF",
+        line: "#E5E7EB",
       },
       boxShadow: {
         glow: "0 0 28px rgba(45, 212, 191, 0.08)",

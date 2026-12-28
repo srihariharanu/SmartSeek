@@ -80,7 +80,7 @@ export default function FrameVerifier({ finding, videoRef }: FrameVerifierProps)
 
   return (
     <div className="mt-3">
-      <button onClick={captureFrames} disabled={loading} className="flex items-center gap-1.5 rounded-md border border-slate-700 px-2.5 py-1.5 text-[11px] font-medium text-slate-300 hover:border-slate-500 hover:bg-slate-800 disabled:opacity-50">
+      <button onClick={captureFrames} disabled={loading} className="flex items-center gap-1.5 rounded-md border border-gray-200 px-2.5 py-1.5 text-[11px] font-medium text-gray-800 hover:border-slate-500 hover:bg-indigo-50 disabled:opacity-50">
         {loading ? <LoaderCircle size={13} className="animate-spin" /> : <Images size={13} />}
         {loading ? "Capturing…" : frames.length ? "Refresh Frames" : "Verify Frames"}
       </button>
@@ -88,7 +88,7 @@ export default function FrameVerifier({ finding, videoRef }: FrameVerifierProps)
       {frames.length > 0 && (
         <div className="mt-2 grid grid-cols-3 gap-1.5">
           {frames.map((frame, index) => (
-            <figure key={`${frame.time}-${index}`} className="overflow-hidden rounded border border-slate-700 bg-black">
+            <figure key={`${frame.time}-${index}`} className="overflow-hidden rounded border border-gray-200 bg-black">
               {/* Canvas-generated local data URL; Next Image optimization is not useful here. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={frame.src} alt={`Captured dashcam frame at ${formatTime(frame.time)}`} className="aspect-video w-full object-cover" />

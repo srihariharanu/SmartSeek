@@ -2,18 +2,43 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { color-scheme: dark; }
+:root { color-scheme: light; }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  background: #080b0f;
-  color: #f3f4f6;
-  font-family: Arial, Helvetica, sans-serif;
+  background: #F9FAFB;
+  color: #111827;
+  font-family: Inter, Arial, Helvetica, sans-serif;
 }
 
-button, input { font: inherit; }
+button, input { font-family: inherit; }
+
+body { background: #eef1f6; }
+main.bg-ink { background: #eef1f6; }
+main > header { box-shadow: 0 2px 5px #1623410a; }
+main .bg-panel, main article.bg-white {
+  border-color: #d5dce7;
+  border-radius: 12px;
+  box-shadow: 0 2px 5px #14213d08;
+}
+main .text-xs { font-size: 14px; line-height: 21px; }
+main :is(.text-\[9px\], .text-\[10px\], .text-\[11px\]) { font-size: 12px; line-height: 18px; }
+main :is(.text-slate-500,.text-gray-500) { color: #475569; }
+main aside h2.text-xs { letter-spacing: -.015em; text-transform: none; font-size: 16px; }
+main article strong { font-size: 26px; color: #152341; }
+main article > span:first-child { color: #34435b; font-size: 14px; font-weight: 600; }
+main article:nth-child(4) strong { color: #92400e; }
+main header input::placeholder { color: #516078; }
+main header label { border-color: #b6c2d6; }
+main header button:disabled { opacity: 1; background: #53628a; color: white; }
+main .hatched-amber.text-amber-200 { color: #78350f; }
+main figcaption { background: white; }
+main :focus-visible { outline: 3px solid #6366f1; outline-offset: 2px; }
+@media (min-width: 1024px) {
+  main > div.grid { grid-template-columns: minmax(0, 2fr) minmax(340px, 1fr); }
+}
 
 .hatched-amber {
   background-color: rgba(245, 158, 11, 0.14);

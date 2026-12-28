@@ -1,6 +1,7 @@
 "use client";
 
-import { FileVideo2, Search, ShieldCheck } from "lucide-react";
+import { FileVideo2, Search } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
 import { ChangeEvent, useEffect, useRef, useState } from "react";
 import FindingsPanel from "@/components/FindingsPanel";
 import TimelinePlayer from "@/components/TimelinePlayer";
@@ -147,33 +148,47 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-ink">
-      <header className="border-b border-line bg-[#0a0e13]/95 px-4 py-4 backdrop-blur sm:px-6">
+      <header className="border-b border-line bg-white px-4 py-4 backdrop-blur sm:px-6">
         <div className="mx-auto flex max-w-[1600px] flex-col gap-4 xl:flex-row xl:items-center">
           <div className="flex min-w-fit items-center gap-3">
-            <div className="rounded-lg border border-cyan-400/20 bg-cyan-400/10 p-2 text-cyan-300"><ShieldCheck size={21} /></div>
-            <div><h1 className="text-lg font-semibold tracking-tight">SmartSeek</h1><p className="text-[11px] text-slate-500">Dashcam Incident Review</p></div>
+            <BrandLogo size={38} />
+            <div><h1 className="text-lg font-semibold tracking-tight">SmartSeek</h1><p className="text-[11px] text-slate-500">Investigation Console</p></div>
           </div>
 
           <div className="flex min-w-0 flex-1 flex-col gap-3 md:flex-row xl:ml-5">
-            <label className="flex min-w-0 cursor-pointer items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-300 hover:border-slate-500 md:max-w-56">
+            <label className="flex min-w-0 cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-800 hover:border-slate-500 md:max-w-56">
               <FileVideo2 size={15} className="shrink-0 text-slate-500" />
               <span className="truncate">{fileName ?? "Choose local MP4"}</span>
-              <input type="file" disabled={state === "running"} accept="video/mp4" onChange={selectVideo} className="sr-only" />
+              <input id="review-file" type="file" disabled={state === "running"} accept="video/mp4" onChange={selectVideo} className="sr-only" />
             </label>
-            <div className="flex min-w-0 flex-1 overflow-hidden rounded-lg border border-slate-700 bg-slate-900 focus-within:border-cyan-500/70">
+            <div className="flex min-w-0 flex-1 overflow-hidden rounded-lg border border-gray-200 bg-gray-50 focus-within:border-indigo-500/70">
               <Search size={15} className="ml-3 mt-2.5 shrink-0 text-slate-500" />
-              <input value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void investigate(); }} placeholder={DEFAULT_QUERY} className="min-w-0 flex-1 bg-transparent px-3 py-2 text-xs text-slate-200 outline-none placeholder:text-slate-600" />
-              <button onClick={() => void investigate()} disabled={!videoDuration || state === "running" || !query.trim()} className="m-1 rounded-md bg-cyan-300 px-4 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-50">{state === "running" ? "Investigating…" : "Investigate"}</button>
+              <input value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void investigate(); }} placeholder={DEFAULT_QUERY} className="min-w-0 flex-1 bg-transparent px-3 py-2 text-xs text-gray-800 outline-none placeholder:text-slate-600" />
+              <button onClick={() => void investigate()} disabled={!videoDuration || state === "running" || !query.trim()} className="m-1 rounded-md bg-indigo-600 text-white px-4 py-1.5 text-xs font-semibold hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">{state === "running" ? "Investigating…" : "Investigate"}</button>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 xl:justify-end">
-            {videoFile && <button disabled={converting || state === "running"} onClick={() => void convert(videoFile)} className="text-xs text-cyan-300">{converting ? "Preparing preview…" : "Fix playback"}</button>}
-            <span className="text-xs text-cyan-300">Investigate sends your MP4 to Gemini</span>
+            {videoFile && <button disabled={converting || state === "running"} onClick={() => void convert(videoFile)} className="text-xs text-indigo-600">{converting ? "Preparing preview…" : "Fix playback"}</button>}
+            <span className="text-xs text-slate-600">Investigate sends your MP4 to Gemini</span>
           </div>
         </div>
       </header>
 
+      <section className="mx-auto grid max-w-[1600px] grid-cols-2 gap-4 px-4 pt-5 sm:px-6 lg:grid-cols-4">
+        {[
+          ["Events Detected", findings.length, `${findings.filter(f => f.status === "confirmed").length} confirmed`],
+          ["Tokens Used", done?.total_tokens.toLocaleString() ?? "—", "Gemini 2.5 Flash"],
+          ["Video Duration", new Date((videoDuration || 0) * 1000).toISOString().slice(11, 19), "Local MP4"],
+          ["Needs Review", findings.filter(f => f.status === "needs_review").length, "Gemini Decision 2"],
+        ].map(([label, value, detail]) => (
+          <article key={label} className="flex flex-col gap-1 rounded-md border border-line bg-white p-4 hover:shadow-sm">
+            <span className="text-xs font-medium text-gray-500">{label}</span>
+            <strong className="text-2xl tracking-tight tabular-nums">{value}</strong>
+            <span className="text-xs text-gray-500">{detail}</span>
+          </article>
+        ))}
+      </section>
       <div className="mx-auto grid max-w-[1600px] gap-4 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_390px]">
         <TimelinePlayer videoRef={videoRef} videoUrl={videoUrl} findings={findings} checkedSegments={done?.checked_segments ?? traces.filter((trace) => trace.start_sec !== undefined && trace.end_sec !== undefined).map((trace) => [trace.start_sec!, trace.end_sec!] as [number, number])} onDurationChange={setVideoDuration} />
         <FindingsPanel videoRef={videoRef} traces={traces} findings={findings} state={state} done={done} />
